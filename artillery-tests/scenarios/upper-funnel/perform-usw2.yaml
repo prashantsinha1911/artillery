@@ -1,0 +1,47 @@
+config:
+  target: "https://upper-funnel-perform-usw2-blue.upperf-as-alpha.lllapps.vision"
+  phases:
+    - duration: 900 # 15 min # 1200
+      arrivalRate: 25 # users/sec
+      name: "Load Home Page"
+      scenario: homepage
+    - duration: 900 # 15 min # 1200
+      arrivalRate: 25 # users/sec
+      name: "Load CDP - Bags"
+      scenario: bags_cdp
+    - duration: 900 # 15 min # 1200
+      arrivalRate: 25 # users/sec
+      name: "Load PDP - Everywhere Belt Bag"
+      scenario: everywhere_belt_bag
+  defaults:
+    headers:
+      user-agent: "LululemonTestAutomation*"
+      x-lll-access-token: "${X_LLL_ACCESS_TOKEN_PERFORM}"
+  # ensure:
+  #   #maxErrorRate: 5
+  #   #maxDuration: 620
+  summary: true
+  stats:
+    percentiles: [10, 50, 90, 95, 99]
+  plugins:
+    metrics-by-endpoint: {}
+
+scenarios:
+  - name: homepage
+    flow:
+      - get:
+          url: "/en-us/"
+          expect:
+            - statusCode: 200
+  - name: bags_plp
+    flow:
+      - get:
+          url: "/en-us/c/bags/n1rdci"
+          expect:
+            - statusCode: 200
+  - name: everywhere_belt_bag
+    flow:
+      - get:
+          url: "/en-us/p/bags/Everywhere-Belt-Bag/_/prod8900416?color=49106&sz=ONESIZE"
+          expect:
+            - statusCode: 200

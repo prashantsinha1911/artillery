@@ -1,0 +1,58 @@
+config:
+  target: "https://kiwi-cne-stage.kiwi-cne-npd.lllapi.vision"
+  phases:
+    - duration: 120
+      arrivalRate: 50
+      name: "Warm-up"
+    - duration: 120
+      arrivalRate: 150
+      name: "Moderate Load"
+    - duration: 120
+      arrivalRate: 300
+      name: "High Load"
+    - duration: 120
+      arrivalRate: 400
+      name: "Stress Test"
+    - duration: 120
+      arrivalRate: 500
+      name: "Peak Load"
+  defaults:
+    headers:
+      Content-Type: "application/json"
+  ensure:
+    maxErrorRate: 5
+    maxDuration: 620
+  summary: true
+  stats:
+    percentiles: [10, 50, 90, 95, 99]
+  plugins:
+    metrics-by-endpoint: {}
+  payload:
+    path: "../../data/inventory-input.csv"
+    order: sequence
+    fields:
+      - productId
+      - requestorComponent
+      - skus
+
+scenarios:
+  - name: "Get Inventory Details"
+    flow:
+      - post:
+          url: "/graphql"
+          json:
+            query: |
+              query GetInventoryDetails($productId: String!, $skus: [String!]!, $requestorComponent: String) {
+                inventoryDetails(productId: $productId, skus: $skus, requestorComponent: $requestorComponent) {
+                  sku {
+                    id
+                    available
+                    isLowStock
+                    lowStockMessage
+                  }
+                }
+              }
+            variables:
+              productId: "{{ productId }}"
+              requestorComponent: "{{ requestorComponent }}"
+              skus: "{{ skus }}"

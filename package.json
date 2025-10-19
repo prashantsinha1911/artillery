@@ -1,0 +1,14 @@
+{
+  "name": "mwa-load-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "kiwi-load:runAll": "./artillery-tests/run-all.sh"
+  },
+  "dependencies": {
+    "artillery": "^2.0.24"
+  },
+  "devDependencies": {
+    "artillery": "^2.0.24"
+  }
+}

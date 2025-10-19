@@ -1,0 +1,396 @@
+# Artillery Load Tests
+## Overview
+
+This repository contains performance testing scripts built using [Artillery](https://artillery.io/) to evaluate the load handling of key APIs deployed on the `perform.lululemon.com` environment.
+
+---
+
+## 📂 Directory Structure
+
+```dir
+artillery-tests/
+├── configs/
+│   └── load-config.yaml          # Shared configuration file with phases and global settings
+├── data/
+│   ├── inventory-input.csv       # Dynamic input payloads for inventory test
+│   ├── pdp-data.csv              # Dynamic input for PDP queries
+│   └── product-reviews.csv       # Input for product reviews query
+├── scenarios/
+│   ├── inventory-details.yaml    # GraphQL test for Inventory Details API
+│   ├── pdp-data.yaml             # GraphQL test for PDP API
+│   └── product-reviews.yaml      # GraphQL test for Reviews API
+└── run-all.sh                    # Shell script to execute all scenarios in parallel
+```
+
+---
+
+## 🧪 Load Scenarios
+
+### 1. Inventory Details
+- Endpoint: `/cne/graphql`
+- Operation: `GetInventoryDetails`
+- Input: Dynamic SKUs and Product ID
+- Source: `inventory-input.csv`
+
+### 2. PDP Data
+- Endpoint: `/cne/graphql`
+- Operation: `GetPdpDataById`
+- Input: ID, category, locale, etc.
+- Source: `pdp-data.csv`
+
+### 3. Product Reviews
+- Endpoint: `/cne/graphql`
+- Operation: `GetReviews`
+- Input: Product name ID, locale, sort order
+- Source: `product-reviews.csv`
+
+---
+
+## 🚀 Execution
+
+Use the bundled script to trigger all tests in parallel:
+
+```bash
+./run-all.sh
+```
+
+This script:
+- Logs start and end times
+- Runs all YAML test files in background
+- Saves individual reports (`.json`) for each test
+- Can be modified to push results to reporting tools
+
+---
+
+## 📈 Reporting
+
+Each test writes a `.json` report which can be consumed by:
+- Artillery’s built-in `report` command
+
+---
+
+## ✅ Validation & Error Handling
+
+- All payloads use CSV-based dynamic inputs
+- Booleans and arrays are properly escaped for GraphQL variables
+- Includes `ensure` block with `maxErrorRate` and `maxDuration` thresholds
+- Uses plugin `metrics-by-endpoint` for better granularity
+
+---
+
+## 🔧 Requirements
+
+- Node.js v20+
+- Artillery v2+
+- `pnpm` or `npm` to install dependencies
+
+To install Artillery:
+
+```bash
+pnpm add -D artillery
+```
+
+---
+
+## 🔁 Migration Notes
+
+- Original MR: `MWAPP-455`
+- Maintainer: _Your Name_ (`@yourGitlabHandle`)
+- This repo supersedes the original MR for long-term use and centralization
+
+---
+
+## 📬 Contact
+
+For questions or enhancements, reach out to the Platform QA Team or open an issue.
+
+
+---
+
+## 📊 Performance Metrics Reference
+
+Here's a comprehensive breakdown of the metrics Artillery tracks during a load test:
+
+### 1. Counters (Events Tracked During the Test)
+
+| Metric | Description |
+|--------|-------------|
+| `vusers.created_by_name.*` | Count of virtual users created for the named scenario. |
+| `vusers.created` | Total users created during the test. |
+| `http.requests` | Total HTTP requests sent to the server. |
+| `http.codes.200` | Successful HTTP 200 responses. |
+| `http.responses` | Total HTTP responses (success + error). |
+| `http.downloaded_bytes` | Total bytes downloaded. |
+| `plugins.metrics-by-endpoint.*.200` | HTTP 200s received per endpoint. |
+| `vusers.completed` | Virtual users that finished without failure. |
+| `plugins.metrics-by-endpoint.*.ETIMEDOUT` | Timeout errors. |
+| `errors.ETIMEDOUT` | Timeout count. |
+| `plugins.metrics-by-endpoint.*.ENOTFOUND` | DNS lookup errors. |
+| `errors.ENOTFOUND` | DNS lookup error count. |
+| `plugins.metrics-by-endpoint.*.ECONNRESET` | Server closed connection. |
+| `errors.ECONNRESET` | Connection reset error count. |
+
+---
+
+### 2. Rates
+
+| Metric | Description |
+|--------|-------------|
+| `http.request_rate` | Requests per second. |
+
+---
+
+### 3. Response Time Metrics (`http.response_time`)
+
+| Metric | Meaning |
+|--------|---------|
+| `min` | Fastest response |
+| `max` | Slowest response |
+| `count` | Total samples |
+| `mean` | Average response |
+| `p50` | 50% of responses faster |
+| `p75` | 75% of responses faster |
+| `p90` | 90% of responses faster |
+| `p95` | 95% of responses faster |
+| `p99` | 99% of responses faster |
+
+---
+
+### 4. Successful Response Time (200s only - `http.response_time.2xx`)
+
+Same as above but only for 2xx responses.
+
+---
+
+### 5. Session Length (`vusers.session_length`)
+
+| Metric | Meaning |
+|--------|---------|
+| `min` | Fastest session |
+| `max` | Longest session |
+| `mean` | Average session time |
+| `p50`, `p75`, `p90`, `p95`, `p99` | Percentile session durations |
+
+---
+
+### 6. Server-Timing Plugin (`server-timing.cne/graphql`)
+
+> Note: Only `-1` or `0` indicates missing/incomplete data.
+
+---
+
+### 7. Response Time by Endpoint (`response_time.cne/graphql`)
+
+Same metrics as `http.response_time`, scoped to `/cne/graphql`.
+
+---
+
+### ✅ TL;DR — Test Snapshot Summary
+
+| Area              | Status |
+|-------------------|--------|
+| Success Rate      | ~95.5% (p75/90/99: 2.7s/3.4s/4s) |
+| Timeouts          | High (611 ETIMEDOUT) ⚠️ |
+| Connection resets | Moderate (124 ECONNRESET) ⚠️ |
+| Longest response  | 149s — slow edge cases 🔴 |
+| Throughput        | ~35 requests/sec sustained ✅ |
+
+---
+
+### Example load test config file
+
+```yaml
+config:
+  target: "https://off-funnel-perform-use1-blue.upperf-as-alpha.lllapps.vision" # "https://perform.lululemon.com"
+  phases:
+    - duration: 900 # 15 min
+      arrivalRate: 50 # users/sec get added to the test over the course of 15 min
+      name: "Load Team Canada Page"
+      scenario: team_canada
+
+scenarios:
+  - name: Team Canada
+    flow:
+      - get:
+          url: "/en-ca/team-canada"
+          expect:
+            - statusCode: 200
+  - name: Team Canada
+    flow:
+      - get:
+          url: "/en-us/team-canada"
+          expect:
+            - statusCode: 200
+```
+
+_Refer to the internal confluence page for visual metrics and sample reports._
+# MWA Load Test Analyzer
+
+An automated reporting and analysis system for EFS-off-funnel load testing scenarios, providing performance insights and regression detection.
+
+## 🚀 Features
+
+- **Automated Report Processing**: Processes Artillery JSON reports and extracts key metrics
+- **Performance Comparison**: Compares current runs against baseline metrics
+- **Visual Analytics**: Interactive charts showing response times and throughput trends
+- **GitLab Pages Integration**: Automated deployment of analysis reports
+- **Regression Detection**: Automatically identifies performance improvements and degradations
+- **Individual Scenario Analysis**: Detailed metrics for each EFS-off-funnel scenario
+
+## 📊 Analyzed Scenarios
+
+- **perform**: Main performance environment
+- **perform-use1**: US East 1 region performance
+- **perform-usw2**: US West 2 region performance  
+- **beta-use1**: Beta environment US East 1
+- **beta-usw2**: Beta environment US West 2
+- **stage**: Staging environment
+
+## 🔧 Usage
+
+### Running Individual Tests
+
+Use the manual GitLab CI jobs to run specific scenarios:
+
+```bash
+# Available manual jobs:
+- efs_perform_manual
+- efs_perform_use1_manual
+- efs_perform_usw2_manual
+- efs_beta_use1_manual
+- efs_beta_usw2_manual
+- efs_stage_manual
+```
+
+### Local Testing
+
+```bash
+# Set environment variables
+export X_LLL_ACCESS_TOKEN_PERFORM="your_token"
+export X_LLL_ACCESS_TOKEN_STAGE="your_token"
+
+# Run specific scenario
+DEBUG=http pnpm artillery run artillery-tests/scenarios/EFS-off-funnel/perform.yaml -o artillery-tests/reports/efs/report-perform.json
+
+# Process reports locally
+./scripts/process-reports.sh
+```
+
+### Viewing Reports
+
+The analysis dashboard is automatically deployed to GitLab Pages after running the `process_reports` job:
+
+- 🌐 **Live Dashboard**: `https://your-project.gitlab.io/`
+- 📈 **Response Time Trends**: Visual comparison of current vs baseline
+- 📊 **Throughput Analysis**: Request rate performance across scenarios
+- ⚠️ **Error Rate Monitoring**: Failure rate tracking
+- 📋 **Scenario Details**: Individual scenario performance breakdown
+
+## 📈 Metrics Tracked
+
+### Response Time Metrics
+- Average response time
+- 95th percentile (P95)
+- 99th percentile (P99)
+- Min/Max response times
+
+### Throughput Metrics
+- Requests per second
+- Total request count
+- Virtual users (VUs)
+
+### Reliability Metrics
+- Error rate percentage
+- HTTP request failure rate
+- Iteration duration
+
+## 🔄 Automated Analysis
+
+The system automatically:
+
+1. **Processes Artillery JSON reports** using `jq` and `bc`
+2. **Extracts key performance metrics** for each scenario
+3. **Compares against baseline** to detect regressions
+4. **Calculates percentage changes** for all metrics
+5. **Generates visual reports** with charts and trends
+6. **Deploys to GitLab Pages** for easy access
+
+## 🎯 Performance Insights
+
+### Improvement Detection ✅
+- Response time reductions
+- Throughput increases
+- Error rate decreases
+
+### Degradation Alerts ⚠️
+- Response time increases
+- Throughput decreases  
+- Error rate increases
+
+### Threshold-based Classification
+- **🟢 Improvement**: >2% positive change
+- **🟡 Neutral**: ±2% change
+- **🔴 Degradation**: >2% negative change
+
+## 📁 File Structure
+
+```
+.
+├── public/                          # GitLab Pages assets
+│   ├── index.html                   # Dashboard UI
+│   ├── analyzer.js                  # Analysis logic
+│   └── data/                        # Generated data files
+│       ├── current.json            # Latest run data
+│       ├── baseline.json           # Baseline comparison
+│       └── comparison.json         # Detailed analysis
+├── scripts/
+│   └── process-reports.sh          # Report processing script
+├── artillery-tests/
+│   ├── scenarios/EFS-off-funnel/   # Test scenarios
+│   └── reports/efs/                # Generated reports
+└── baseline/                       # Baseline data storage
+```
+
+## 🚀 GitLab CI Pipeline
+
+The pipeline includes:
+
+1. **Manual Test Jobs**: Individual scenario execution
+2. **Report Processing**: Automated metric extraction
+3. **GitLab Pages**: Dashboard deployment
+4. **Artifact Storage**: 30-day report retention
+
+## 📊 Dashboard Features
+
+- **📈 Real-time Metrics**: Current vs baseline comparison
+- **🎨 Interactive Charts**: Response time and throughput visualization
+- **📋 Scenario Overview**: Status indicators and detailed metrics
+- **🔄 Auto-refresh**: Updates every 5 minutes
+- **📥 Export**: Download detailed JSON reports
+
+## 🔧 Configuration
+
+### Environment Variables
+- `X_LLL_ACCESS_TOKEN_PERFORM`: Performance environment access token
+- `X_LLL_ACCESS_TOKEN_STAGE`: Staging environment access token
+
+### Baseline Management
+- Initial run automatically creates baseline
+- Baseline stored in `baseline/baseline.json`
+- Can be manually updated by replacing baseline file
+
+## 🛠️ Dependencies
+
+- **Artillery**: Load testing framework
+- **jq**: JSON processing in shell scripts
+- **bc**: Mathematical calculations
+- **Chart.js**: Interactive charts
+- **GitLab Pages**: Report hosting
+
+## 📞 Support
+
+For issues or questions about the load test analyzer:
+1. Check GitLab CI job logs for processing errors
+2. Verify environment variables are set correctly
+3. Ensure Artillery reports are generated successfully
+4. Review baseline data for comparison accuracy

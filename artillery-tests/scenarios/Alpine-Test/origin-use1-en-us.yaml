@@ -1,0 +1,40 @@
+config:
+  target: "https://upper-funnel-mr247-use1-blue.upperf-as-alpha.lllapps.vision"
+  phases:
+    - duration: 30
+      arrivalRate: 50
+      name: "Load Home Page"
+      scenario: homepage
+    - duration: 30
+      arrivalRate: 50
+      name: "Load PLP - Bags"
+      scenario: bags_plp
+    - duration: 30
+      arrivalRate: 50
+      name: "Load PDP - Everywhere Belt Bag"
+      scenario: everywhere_belt_bag
+
+scenarios:
+  - name: homepage
+    flow:
+      - get:
+          url: "/en-us/"
+          expect:
+            - statusCode: 200
+      - think: 2 # simulate user pause
+
+  - name: bags_plp
+    flow:
+      - get:
+          url: "/en-us/c/bags/n1rdci"
+          expect:
+            - statusCode: 200
+      - think: 3
+
+  - name: everywhere_belt_bag
+    flow:
+      - get:
+          url: "/en-us/p/bags/Everywhere-Belt-Bag/_/prod8900416?color=49106&sz=ONESIZE"
+          expect:
+            - statusCode: 200
+      - think: 2

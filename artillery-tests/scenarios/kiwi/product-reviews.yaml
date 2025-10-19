@@ -1,0 +1,88 @@
+config:
+  target: "https://kiwi-cne-stage.kiwi-cne-npd.lllapi.vision"
+  phases:
+    - duration: 120 # 2 minutes
+      arrivalRate: 50
+      name: "Warm-up"
+    - duration: 120 # 2 minutes
+      arrivalRate: 150
+      name: "Moderate Load"
+    - duration: 120 # 2 minutes
+      arrivalRate: 300
+      name: "High Load"
+    - duration: 120 # 2 minutes
+      arrivalRate: 400
+      name: "Stress Test"
+    - duration: 120 # 2 minutes
+      arrivalRate: 500
+      name: "Peak Load"
+  defaults:
+    headers:
+      Content-Type: "application/json"
+  ensure:
+    maxErrorRate: 5
+    maxDuration: 620
+  summary: true
+  stats:
+    percentiles: [10, 50, 90, 95, 99]
+  plugins:
+    metrics-by-endpoint: {}
+  payload:
+    path: "../../data/product-input.csv"
+    order: sequence
+    fields:
+      - locale
+      - productNameId
+      - search
+      - offset
+      - rating
+      - filters
+      - sort
+
+scenarios:
+  - name: "Get Product Reviews"
+    flow:
+      - post:
+          url: "/graphql"
+          json:
+            query: |
+              query GetReviews(
+                $locale: String!
+                $productNameId: String!
+                $search: String
+                $offset: Int
+                $rating: [Int]
+                $filters: [String]
+                $sort: String
+              ) {
+                getReviews(
+                  locale: $locale
+                  productNameId: $productNameId
+                  search: $search
+                  offset: $offset
+                  rating: $rating
+                  filters: $filters
+                  sort: $sort
+                ) {
+                  results {
+                    title
+                    reviewText
+                    rating
+                    badge
+                    comments {
+                      contributor {
+                        isStaff
+                        nickName
+                      }
+                    }
+                  }
+                }
+              }
+            variables:
+              locale: "{{ locale }}"
+              productNameId: "{{ productNameId }}"
+              search: "{{ search }}"
+              offset: { { offset } }
+              rating: { { rating } }
+              filters: { { filters } }
+              sort: "{{ sort }}"

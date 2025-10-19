@@ -1,0 +1,85 @@
+config:
+  target: "https://kiwi-cne-perform.kiwi-cne-npd.lllapi.vision"
+  phases:
+    - duration: 120 # 2 minutes
+      arrivalRate: 50
+      name: "Warm-up"
+    # - duration: 120 # 2 minutes
+    #   arrivalRate: 150
+    #   name: "Moderate Load"
+    # - duration: 120 # 2 minutes
+    #   arrivalRate: 300
+    #   name: "High Load"
+    # - duration: 120 # 2 minutes
+    #   arrivalRate: 400
+    #   name: "Stress Test"
+    # - duration: 120 # 2 minutes
+    #   arrivalRate: 500
+    #   name: "Peak Load"
+  defaults:
+    headers:
+      Content-Type: "application/json"
+  ensure:
+    maxErrorRate: 5
+    maxDuration: 620
+  summary: true
+  stats:
+    percentiles: [10, 50, 90, 95, 99]
+  plugins:
+    metrics-by-endpoint: {}
+  payload:
+    path: "../../data/pdp-input.csv"
+    order: sequence
+    fields:
+      - id
+      - category
+      - unifiedId
+      - locale
+      - forceMemberCheck
+      - sl
+      - forcePcm
+
+scenarios:
+  - name: "Get PDP Data by ID - Clean"
+    flow:
+      - post:
+          url: "/graphql"
+          json:
+            query: |
+              query GetPdpDataById(
+                $id: String!
+                $category: String!
+                $unifiedId: String!
+                $locale: String
+                $forceMemberCheck: Boolean
+                $sl: String
+                $forcePcm: Boolean
+              ) {
+                productDetailPage(
+                  id: $id
+                  category: $category
+                  unifiedId: $unifiedId
+                  locale: $locale
+                  forceMemberCheck: $forceMemberCheck
+                  sl: $sl
+                  forcePcm: $forcePcm
+                ) {
+                  productSummary {
+                    productId
+                    displayName
+                    price
+                  }
+                  reviews {
+                    count
+                    averageOverallRating
+                  }
+                }
+              }
+            variables:
+              id: "{{ id }}"
+              category: "{{ category }}"
+              unifiedId: "{{ unifiedId }}"
+              locale: "{{ locale }}"
+              forceMemberCheck: { { forceMemberCheck } }
+              sl: "{{ sl }}"
+              forcePcm: { { forcePcm } }

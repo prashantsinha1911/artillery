@@ -1,0 +1,27 @@
+config:
+  target: "https://off-funnel-beta-usw2-blue.offf-as-beta.lllapps.vision"
+  phases:
+    - duration: 300 # 5 min max 600
+      arrivalRate: 2 # 10 max users/sec
+      name: "Load Team Canada Page"
+      scenario: team_canada
+  defaults:
+    headers:
+      user-agent: "LululemonTestAutomation*"
+      x-lll-access-token: "${X_LLL_ACCESS_TOKEN_STAGE}"
+  # ensure:
+  #   # maxErrorRate: 5
+  #   # maxDuration: 620
+  summary: true
+  stats:
+    percentiles: [10, 50, 90, 95, 99]
+  plugins:
+    metrics-by-endpoint: {}
+
+scenarios:
+  - name: team_canada
+    flow:
+      - get:
+          url: "/en-ca/team-canada"
+          expect:
+            - statusCode: 200
